@@ -1,7 +1,7 @@
 import { Action, ActionPanel, Color, Icon, Keyboard, List } from "@raycast/api";
 import { useLocalStorage, usePromise } from "@raycast/utils";
 import { useEffect, useRef, useState } from "react";
-import { fetchBandResult, siteUrl } from "./lib/bandsite";
+import { fetchBandResult, siteUrl, isSafeTweetUrl, isSafeRelatedUrl } from "./lib/bandsite";
 import type { BandResult, BandStatus, RelatedVerdict } from "./lib/bandsite";
 import { DEFAULT_GENRE, GENRES, getGenre } from "./lib/genres";
 import type { Genre } from "./lib/genres";
@@ -66,10 +66,10 @@ function BandListItem({ result, genre, onReload }: { result: BandResult; genre: 
           <Action.CopyToClipboard title="Copy Verdict" content={result.verdict} />
           <Action.OpenInBrowser title={`Open on ${genre.siteName}`} url={result.url} />
           {result.videoUrl && <Action.OpenInBrowser title="Play Video" icon={Icon.Video} url={result.videoUrl} />}
-          {result.tweetUrl && (
+          {result.tweetUrl && isSafeTweetUrl(result.tweetUrl) && (
             <Action.OpenInBrowser title="Tweet to Expedite Ruling" icon={Icon.SpeechBubble} url={result.tweetUrl} />
           )}
-          {result.related && (
+          {result.related && isSafeRelatedUrl(result.related.url) && (
             <Action.OpenInBrowser title={`Open ${capitalize(result.related.genre)} Page`} url={result.related.url} />
           )}
           <Action.CopyToClipboard title="Copy Link" content={result.url} shortcut={Keyboard.Shortcut.Common.Copy} />
@@ -102,7 +102,7 @@ function BandDetail({ result, genre }: { result: BandResult; genre: Genre }) {
   }
 
   if (result.related) {
-    sections.push(`---\n\nAlso [${result.related.line}](${result.related.url})`);
+    sections.push(`---\n\n[${result.related.line}](${result.related.url})`);
   }
 
   const status = getStatusTag(result.status, genre);
@@ -132,7 +132,7 @@ function RelatedListItem({ related }: { related: RelatedVerdict }) {
       subtitle={`Also on ${host}`}
       detail={
         <List.Item.Detail
-          markdown={`# ${related.line}\n\nThis band also shows up as **${related.genre}** on [${host}](${related.url}).`}
+          markdown={`# ${related.line}\n\nThis band shows up as **${related.genre}** on [${host}](${related.url}).`}
           metadata={
             <List.Item.Detail.Metadata>
               <List.Item.Detail.Metadata.TagList title="Genre">
@@ -144,7 +144,9 @@ function RelatedListItem({ related }: { related: RelatedVerdict }) {
       }
       actions={
         <ActionPanel>
-          <Action.OpenInBrowser title={`Open ${capitalize(related.genre)} Page`} url={related.url} />
+          {isSafeRelatedUrl(related.url) && (
+            <Action.OpenInBrowser title={`Open ${capitalize(related.genre)} Page`} url={related.url} />
+          )}
           <Action.CopyToClipboard title="Copy Line" content={related.line} />
         </ActionPanel>
       }
